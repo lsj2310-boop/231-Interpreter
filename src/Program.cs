@@ -210,7 +210,7 @@ namespace Interp231
             string body = "";
             string cl = Header(req, "Content-Length");
             int len;
-            if (cl != null && int.TryParse(cl, out len) && len > 0 && len < 1000000)
+            if (cl != null && int.TryParse(cl, out len) && len > 0 && len < 8000000)
             {
                 byte[] bb = new byte[len];
                 int got = 0;
@@ -295,6 +295,18 @@ namespace Interp231
                                 t = r.Text;
                             }
                             Json(ns, "{\"t\":" + Js(t) + ",\"ms\":" + sw.ElapsedMilliseconds + "}");
+                        }
+                        catch (Exception ex) { Json(ns, "{\"error\":" + Js(ex.Message) + "}"); }
+                        return;
+                    }
+                case "/api/stt":
+                    {
+                        string audio = qs.TryGetValue("audio", out v) ? v : "";
+                        Stopwatch sw2 = Stopwatch.StartNew();
+                        try
+                        {
+                            string[] r = Engines.SttGemini(audio);
+                            Json(ns, "{\"en\":" + Js(r[0]) + ",\"ko\":" + Js(r[1]) + ",\"ms\":" + sw2.ElapsedMilliseconds + "}");
                         }
                         catch (Exception ex) { Json(ns, "{\"error\":" + Js(ex.Message) + "}"); }
                         return;

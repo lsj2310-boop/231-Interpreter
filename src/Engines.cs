@@ -144,6 +144,7 @@ namespace Interp231
         {
             Dictionary<string, object> d = new Dictionary<string, object>();
             d["engine"] = Engine;
+            d["canStt"] = CanStt;
             Dictionary<string, object> es = new Dictionary<string, object>();
             foreach (string e in AiNames)
                 es[e] = new Dictionary<string, object> { { "hasKey", HasKey(e) }, { "model", Model(e) }, { "defaultModel", DefaultModel[e] } };
@@ -345,6 +346,61 @@ namespace Interp231
             catch { }
             string hint = code == 401 || code == 403 ? "API 키를 확인해 주세요" : code == 404 ? "모델 이름을 확인해 주세요" : code == 429 ? "사용 한도 초과 또는 결제 필요" : "";
             return "HTTP " + code + (hint != "" ? " · " + hint : "") + (m != null ? " · " + m : "");
+        }
+
+        // ───── PC 소리 AI 받아쓰기 (Gemini: 받아쓰기 + 번역을 한 번에) ─────
+        public static bool CanStt { get { return HasKey("gemini"); } }
+
+        public static string[] SttGemini(string wavB64)
+        {
+            string key = Key("gemini");
+            if (key == null) throw new Exception("Gemini API 키가 필요합니다");
+            string model = Model("gemini");
+            JavaScriptSerializer js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+            string prompt = "This audio is from an English video or meeting. Transcribe the English speech exactly, then translate it into natural Korean.\n" +
+                            "Answer in exactly two lines:\nEN: <English transcript>\nKO: <Korean translation>\n" +
+                            "If there is no clear speech (music, noise or silence), answer with exactly: NONE";
+            Dictionary<string, object> body = new Dictionary<string, object>
+            {
+                { "contents", new object[] { new Dictionary<string, object> { { "role", "user" }, { "parts", new object[] {
+                    new Dictionary<string, object> { { "inline_data", new Dictionary<string, object> { { "mime_type", "audio/wav" }, { "data", wavB64 } } } },
+                    new Dictionary<string, object> { { "text", prompt } } } } } } }
+            };
+            string tag = "gemini:" + model;
+            if (!noThinkParam.Contains(tag))
+                body["generationConfig"] = new Dictionary<string, object> { { "thinkingConfig", new Dictionary<string, object> { { "thinkingLevel", "minimal" } } } };
+            string url = "https://generativelanguage.googleapis.com/v1beta/models/" + Uri.EscapeDataString(model) + ":generateContent";
+            string resp = Post(url, js.Serialize(body), new[] { "x-goog-api-key", key }, tag, delegate { body.Remove("generationConfig"); return js.Serialize(body); });
+            Dictionary<string, object> root = (Dictionary<string, object>)js.DeserializeObject(resp);
+            StringBuilder sb = new StringBuilder();
+            object cands;
+            if (root.TryGetValue("candidates", out cands) && cands is object[] && ((object[])cands).Length > 0)
+            {
+                Dictionary<string, object> c0 = (Dictionary<string, object>)((object[])cands)[0];
+                object content;
+                if (c0.TryGetValue("content", out content) && content is Dictionary<string, object>)
+                {
+                    object parts;
+                    if (((Dictionary<string, object>)content).TryGetValue("parts", out parts) && parts is object[])
+                        foreach (object p in (object[])parts)
+                        {
+                            Dictionary<string, object> pd = (Dictionary<string, object>)p;
+                            if (pd.ContainsKey("thought") && Equals(pd["thought"], true)) continue;
+                            if (pd.ContainsKey("text")) sb.Append(pd["text"]);
+                        }
+                }
+            }
+            string t = sb.ToString().Trim();
+            if (t.Length == 0 || t.StartsWith("NONE")) return new[] { "", "" };
+            string en = "", ko = "";
+            foreach (string line in t.Split('\n'))
+            {
+                string l = line.Trim();
+                if (l.StartsWith("EN:", StringComparison.OrdinalIgnoreCase)) en = l.Substring(3).Trim();
+                else if (l.StartsWith("KO:", StringComparison.OrdinalIgnoreCase)) ko = l.Substring(3).Trim();
+            }
+            if (en == "" && ko == "") en = t;
+            return new[] { en, ko };
         }
     }
 }
