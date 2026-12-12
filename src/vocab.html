@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>231 통역 - 단어·숙어</title>
+<link rel="icon" href="/icon.png">
+<meta name="theme-color" content="#d7f0de">
+<style>
+:root{--bg:#f6fbf7;--strip:#d7f0de;--ink:#1f2a22;--ink2:#4d5a51;--ink3:#8a978e;--green:#1e8e3e;--greenDark:#137333;--blue:#1a73e8;--fs:15px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Malgun Gothic","맑은 고딕","Segoe UI","Noto Sans CJK KR",sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;border:0;background:none;cursor:pointer;color:inherit}
+svg{display:block}
+.top{display:flex;align-items:center;height:34px;padding:0 4px 0 10px;background:var(--strip);gap:2px;box-shadow:0 1px 0 rgba(0,80,20,.1)}
+.top .ic{width:16px;height:16px;color:var(--greenDark);margin-right:6px;flex:none}
+.top .tt{flex:1;font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--ink2);font-weight:700}
+.ib:hover{background:rgba(0,0,0,.07)}.ib.on{background:rgba(0,0,0,.12);color:var(--ink)}
+.ib svg{width:16px;height:16px}
+.view{flex:1;overflow-y:auto;padding:10px 12px 6px;user-select:text}
+.view::-webkit-scrollbar{width:8px}.view::-webkit-scrollbar-thumb{background:rgba(0,80,20,.2);border-radius:4px}
+.empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--ink3);font-size:13px;line-height:1.65;white-space:pre-line}
+.sent{background:#fff;border-radius:10px;padding:8px 10px 6px;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,60,20,.08)}
+.sent.new{animation:hl 1.6s ease-out}
+@keyframes hl{0%{box-shadow:0 0 0 2px #81c995}100%{box-shadow:0 1px 2px rgba(0,60,20,.08)}}
+.src{font-size:11.5px;color:var(--ink3);margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src b{font-weight:700;color:var(--ink3);margin-right:5px}
+.w{display:flex;align-items:baseline;gap:6px;font-size:var(--fs);line-height:1.55;padding:2px 0;border-top:1px dashed #e3ece5}
+.w:first-of-type{border-top:0}
+.w .en{font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap}
+.w .en:hover{color:var(--blue);text-decoration:underline}
+.w .pos{font-size:10.5px;font-weight:700;color:#1558b0;background:#e8f0fe;border-radius:6px;padding:0 5px;flex:none}
+.w .pos.id{color:var(--greenDark);background:#ddf3e3}
+.w .ko{color:var(--ink2);flex:1;min-width:0}
+.foot{height:22px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:10.5px;color:var(--ink3)}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#1f2a22;color:#fff;padding:6px 14px;border-radius:14px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:.95}
+</style>
+</head>
+<body>
+<div class="top">
+  <svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
+  <span class="tt" id="tt">단어·숙어 (중3 이상)</span>
+  <button class="ib" id="fminus" title="글자 작게" style="font-size:11px">가</button>
+  <button class="ib" id="fplus" title="글자 크게" style="font-size:15px">가</button>
+  <button class="ib" id="cpy" title="단어장 복사"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg></button>
+  <button class="ib" id="clr" title="모두 지우기"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+</div>
+<div class="view" id="view"></div>
+<div class="foot"><span id="st">단어 이름을 누르면 발음을 들려줍니다</span><span>231 통역 · Lee Sang Il</span></div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let fs = 15; try { fs = +(localStorage.getItem('231vocab_fs') || 15); } catch(e){}
+let list = [], lastHb = Date.now();
+const DEMO = new URLSearchParams(location.search).has('demo');
+function applyFs(){ document.documentElement.style.setProperty('--fs', fs+'px'); try{ localStorage.setItem('231vocab_fs', fs); }catch(e){} }
+$('fminus').onclick = () => { fs = Math.max(11, fs-1); applyFs(); };
+$('fplus').onclick = () => { fs = Math.min(30, fs+1); applyFs(); };
+function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove('show'),1400); }
+let voices = []; const lv = () => voices = speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = lv; lv();
+function say(t){
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = .9;
+  const vs = voices.filter(v => v.lang.toLowerCase().startsWith('en'));
+  const v = vs.find(v => /natural/i.test(v.name)) || vs.find(v => /online|google/i.test(v.name)) || vs[0]; if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+function entryHtml(e, isNew){
+  let h = `<div class="sent ${isNew?'new':''}"><div class="src">${e.time?`<b>${esc(e.time)}</b>`:''}${esc(e.src)}</div>`;
+  (e.words||[]).forEach(w => { h += `<div class="w"><span class="en" data-say="${esc(w.w)}">${esc(w.w)}</span>${w.pos?`<span class="pos">${esc(w.pos)}</span>`:''}<span class="ko">${esc(w.ko)}</span></div>`; });
+  (e.idioms||[]).forEach(w => { h += `<div class="w"><span class="pos id">숙어</span><span class="en" data-say="${esc(w.p)}">${esc(w.p)}</span><span class="ko">${esc(w.ko)}</span></div>`; });
+  return h + '</div>';
+}
+function render(newOne){
+  const v = $('view');
+  const atBottom = v.scrollHeight - v.scrollTop - v.clientHeight < 40;
+  if (!list.length){ v.innerHTML = '<div class="empty">본 창에서 인식한 영어 문장의\n중3 이상 단어와 숙어가 여기에 쌓입니다</div>'; count(); return; }
+  v.innerHTML = list.map((e, i) => entryHtml(e, newOne && i == list.length-1)).join('');
+  v.querySelectorAll('[data-say]').forEach(x => x.onclick = () => say(x.dataset.say));
+  if (atBottom || newOne) v.scrollTop = v.scrollHeight;
+  count();
+}
+function count(){
+  const n = list.reduce((a, e) => a + (e.words||[]).length + (e.idioms||[]).length, 0);
+  const via = list.length ? list[list.length-1].via : '';
+  $('tt').textContent = `단어·숙어 (중3 이상) · ${n}개` + (via ? ` · ${via}` : '');
+}
+const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('231interp') : null;
+if (bc){
+  bc.onmessage = e => {
+    const m = e.data || {};
+    if (m.type == 'hb' || m.type == 'state') lastHb = Date.now();
+    if (m.type == 'vocabAll'){ list = m.list || []; render(); }
+    if (m.type == 'vocab'){ list.push(m.entry); if (list.length > 300) list.shift(); render(true); }
+    if (m.type == 'vocab-close'){ try { window.close(); } catch(err){} }
+  };
+  bc.postMessage({type:'vhello'});
+  setInterval(() => bc.postMessage({type:'vhb'}), 1000);
+}
+$('cpy').onclick = async () => {
+  const t = list.map(e => [...(e.words||[]).map(w => `${w.w}\t${w.pos ? w.pos+' ' : ''}${w.ko}`), ...(e.idioms||[]).map(w => `${w.p}\t[숙어] ${w.ko}`)].join('\n')).filter(Boolean).join('\n');
+  if (!t) return;
+  try { await navigator.clipboard.writeText(t); toast('단어장을 복사했습니다 (엑셀에 붙여넣기 가능)'); } catch(e){ toast('복사하지 못했습니다'); }
+};
+$('clr').onclick = () => { if (list.length && confirm('단어장을 모두 지울까요?')){ list = []; render(); } };
+setInterval(() => { if (!DEMO && Date.now() - lastHb > 6000){ try { window.close(); } catch(e){} } }, 1000);
+let wt; addEventListener('resize', () => { clearTimeout(wt); wt = setTimeout(saveWin, 600); });
+function saveWin(){ fetch(`/api/window?vocab=1&w=${outerWidth}&h=${outerHeight}&x=${screenX}&y=${screenY}`).catch(()=>{}); }
+setInterval(saveWin, 15000);
+applyFs(); render();
+if (DEMO){
+  list = [
+    {time:'10:02', src:"Let's start with the field claim data from last month.", words:[{w:'claim',pos:'명',ko:'청구, 주장, 클레임'}], idioms:[], via:'기본 사전'},
+    {time:'10:02', src:'The failure rate has dropped by about fifteen percent since we changed the supplier.', words:[{w:'failure',pos:'명',ko:'실패, 고장'},{w:'supplier',pos:'명',ko:'공급자, 공급업체'}], idioms:[], via:'기본 사전'},
+    {time:'10:03', src:'We need to figure out the root cause and carry out corrective actions.', words:[{w:'corrective',pos:'형',ko:'바로잡는, 시정의'}], idioms:[{p:'figure out',ko:'알아내다, 이해하다'},{p:'carry out',ko:'수행하다, 실행하다'}], via:'기본 사전'}];
+  render(true);
+}
+</script>
+</body>
+</html>

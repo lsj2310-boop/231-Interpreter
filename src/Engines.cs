@@ -145,6 +145,7 @@ namespace Interp231
             Dictionary<string, object> d = new Dictionary<string, object>();
             d["engine"] = Engine;
             d["canStt"] = CanStt;
+            d["aiReady"] = AiReady;
             Dictionary<string, object> es = new Dictionary<string, object>();
             foreach (string e in AiNames)
                 es[e] = new Dictionary<string, object> { { "hasKey", HasKey(e) }, { "model", Model(e) }, { "defaultModel", DefaultModel[e] } };
@@ -236,7 +237,11 @@ namespace Interp231
 
         public static string Ai(string engine, string text, string sl, string tl, string ctx, string key, string model)
         {
-            string sys = SystemPrompt(sl, tl), user = UserPrompt(text, ctx);
+            return AiChat(engine, SystemPrompt(sl, tl), UserPrompt(text, ctx), key, model);
+        }
+
+        public static string AiChat(string engine, string sys, string user, string key, string model)
+        {
             JavaScriptSerializer js = new JavaScriptSerializer();
             if (engine == "gemini")
             {
@@ -401,6 +406,59 @@ namespace Interp231
             }
             if (en == "" && ko == "") en = t;
             return new[] { en, ko };
+        }
+
+        // ───── 사전 (Google 번역 사전) ─────
+        public static string DictJson(string q)
+        {
+            q = (q ?? "").Trim();
+            bool single = q.Length > 0 && q.IndexOf(' ') < 0;
+            string url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t" + (single ? "&dt=bd" : "") + "&q=" + Uri.EscapeDataString(q);
+            string key = "dict:" + url;
+            lock (cache) { string c; if (cache.TryGetValue(key, out c)) return c; }
+            string json = http.GetStringAsync(url).Result;
+            JavaScriptSerializer js = new JavaScriptSerializer();
+            object[] root = (object[])js.DeserializeObject(json);
+            StringBuilder t = new StringBuilder();
+            foreach (object seg in (object[])root[0]) { object[] sg = seg as object[]; if (sg != null && sg.Length > 0 && sg[0] is string) t.Append((string)sg[0]); }
+            List<object> dict = new List<object>();
+            if (single && root.Length > 1 && root[1] is object[])
+            {
+                foreach (object e in (object[])root[1])
+                {
+                    object[] ea = e as object[];
+                    if (ea == null || ea.Length < 2 || !(ea[1] is object[])) continue;
+                    List<string> terms = new List<string>();
+                    foreach (object tm in (object[])ea[1]) if (tm is string && terms.Count < 4) terms.Add((string)tm);
+                    dict.Add(new Dictionary<string, object> { { "pos", ea[0] as string ?? "" }, { "terms", terms } });
+                }
+            }
+            string r = js.Serialize(new Dictionary<string, object> { { "q", q }, { "t", t.ToString().Trim() }, { "dict", dict } });
+            lock (cache) cache[key] = r;
+            return r;
+        }
+
+        // ───── AI 단어·숙어 뽑기 ─────
+        public static bool AiReady { get { string e = Engine; return e != "google" && HasKey(e); } }
+
+        public static string AiVocab(string sentence)
+        {
+            string e = Engine;
+            if (e == "google" || !HasKey(e)) throw new Exception("noai");
+            string key = "vocab:" + e + ":" + sentence;
+            lock (cache) { string c; if (cache.TryGetValue(key, out c)) return c; }
+            string sys = "You are an English vocabulary tutor for Korean learners. From the given English sentence (a speech transcript), pick the words that a Korean 9th-grade (middle school 3rd year) student would probably NOT know, " +
+                         "and any idioms or phrasal verbs. Skip basic words, names of people and places, and numbers. Give short Korean meanings as used in this sentence. " +
+                         "Answer ONLY with JSON in this form: {\"words\":[{\"w\":\"word (base form)\",\"pos\":\"명/동/형/부\",\"ko\":\"뜻\"}],\"idioms\":[{\"p\":\"idiom as base form\",\"ko\":\"뜻\"}]}. Use empty arrays if none.";
+            string r = AiChat(e, sys, sentence, Key(e), Model(e));
+            r = r.Trim();
+            if (r.StartsWith("```")) { int i = r.IndexOf('\n'); r = i > 0 ? r.Substring(i + 1) : r; int j = r.LastIndexOf("```"); if (j >= 0) r = r.Substring(0, j); }
+            int a = r.IndexOf('{'), b = r.LastIndexOf('}');
+            if (a < 0 || b <= a) throw new Exception("AI 응답 형식 오류");
+            r = r.Substring(a, b - a + 1);
+            new JavaScriptSerializer().DeserializeObject(r);   // 형식 확인
+            lock (cache) cache[key] = r;
+            return r;
         }
     }
 }

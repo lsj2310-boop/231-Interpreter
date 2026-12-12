@@ -162,6 +162,21 @@ namespace Interp231
             return Launch("/side", r);
         }
 
+        public static bool LaunchVocab()
+        {
+            int[] r = ReadWin("vocab.txt");
+            if (r == null)
+            {
+                int[] m = ReadWin("window.txt") ?? DefaultWin(false);
+                int[] memo = ReadWin("memo.txt") ?? new[] { 380, 360, m[2] + m[0] + 8, m[3] + 40 };
+                r = new[] { 380, 400, memo[2], memo[3] + memo[1] + 10 };
+                System.Drawing.Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+                if (r[3] + r[1] > wa.Bottom) r[3] = Math.Max(wa.Top, wa.Bottom - r[1]);
+                if (r[2] + r[0] > wa.Right) r[2] = Math.Max(wa.Left, wa.Right - r[0]);
+            }
+            return Launch("/vocab", r);
+        }
+
         static bool Launch(string path, int[] r)
         {
             bool isEdge;
@@ -252,6 +267,23 @@ namespace Interp231
                     Send(ns, 200, "image/png", Res("logo.png")); return;
                 case "/api/ping":
                     lock (pingLock) { lastPing = DateTime.Now; everPinged = true; }
+                    Json(ns, "{\"ok\":true}"); return;
+                case "/vocab":
+                    Send(ns, 200, "text/html; charset=utf-8", Res("vocab.html")); return;
+                case "/data/common.txt":
+                    Send(ns, 200, "text/plain; charset=utf-8", Res("common.txt")); return;
+                case "/data/idioms.txt":
+                    Send(ns, 200, "text/plain; charset=utf-8", Res("idioms.txt")); return;
+                case "/api/dict":
+                    try { Json(ns, Engines.DictJson(qs.TryGetValue("q", out v) ? v : "")); }
+                    catch (Exception ex) { Json(ns, "{\"error\":" + Js(ex.Message) + "}"); }
+                    return;
+                case "/api/vocab":
+                    try { Json(ns, Engines.AiVocab(qs.TryGetValue("q", out v) ? v : "")); }
+                    catch (Exception ex) { Json(ns, "{\"error\":" + Js(ex.Message) + "}"); }
+                    return;
+                case "/api/openvocab":
+                    LaunchVocab();
                     Json(ns, "{\"ok\":true}"); return;
                 case "/side":
                     Send(ns, 200, "text/html; charset=utf-8", Res("side.html")); return;
@@ -365,7 +397,7 @@ namespace Interp231
                         {
                             int w = int.Parse(qs["w"]), h = int.Parse(qs["h"]), x = int.Parse(qs["x"]), y = int.Parse(qs["y"]);
                             Directory.CreateDirectory(DataDir);
-                            File.WriteAllText(Path.Combine(DataDir, qs.ContainsKey("side") ? "memo.txt" : "window.txt"), w + "," + h + "," + x + "," + y);
+                            File.WriteAllText(Path.Combine(DataDir, qs.ContainsKey("vocab") ? "vocab.txt" : qs.ContainsKey("side") ? "memo.txt" : "window.txt"), w + "," + h + "," + x + "," + y);
                         }
                         catch { }
                         Json(ns, "{\"ok\":true}"); return;
