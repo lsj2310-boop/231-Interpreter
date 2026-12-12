@@ -107,6 +107,12 @@ svg{display:block}
 .pbtn svg{width:28px;height:28px;flex:none}
 .pbtn b{display:block;font-size:17px}
 .pbtn small{display:block;font-size:11.5px;opacity:.92}
+.srcsw{display:flex;justify-content:center;margin:2px 0 4px}
+.srcsw .seg{display:flex;background:var(--light);border-radius:16px;padding:2px}
+.srcsw button{height:28px;padding:0 14px;border-radius:14px;display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:var(--gray)}
+.srcsw button svg{width:15px;height:15px}
+.srcsw button.sel{background:#fff;color:var(--blueDark);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.srcsw button:disabled{opacity:.5;cursor:default}
 .credit{text-align:center;font-size:11px;color:#aaaeb4;padding:4px 0 8px}
 /* API 키 창 */
 .modal{position:fixed;inset:0;background:rgba(32,33,36,.45);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
@@ -153,8 +159,9 @@ svg{display:block}
 <div class="view" id="view"></div>
 <div class="bottom">
   <div class="status" id="status"><i class="dot"></i><span id="stxt"></span></div>
+  <div class="srcsw" id="srcsw"></div>
   <div class="ctrl" id="ctrl"></div>
-  <div class="credit" id="credit">231 통역 v1.2.1 · Made by Lee Sang Il</div>
+  <div class="credit" id="credit">231 통역 v1.3.0 · Made by Lee Sang Il</div>
 </div>
 <div class="menu" id="menu"></div>
 <div class="toast" id="toast"></div>
@@ -171,6 +178,7 @@ svg{display:block}
 <script>
 const IC = {
   mic:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>',
+  monitor:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3H3a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7v2H8v2h8v-2h-2v-2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 13H3V5h18v11z"/><path d="M9 8.5v4l3.5-2z"/></svg>',
   stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>',
   headphones:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5v-1a7 7 0 0 1 14 0v1h-1a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z"/></svg>',
   chat:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H8l-4 3v-3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm16 5a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2v3l-4-3h-5a2 2 0 0 1-2-2v-1h6a3 3 0 0 0 3-3V8h2z"/></svg>',
@@ -187,7 +195,7 @@ const $ = id => document.getElementById(id);
 const esc = s => (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 // ───── 설정 ─────
-const S = Object.assign({mode:0, voice:0, rate:1.1, fs:16, top:false, showKo:false}, (()=>{ try{return JSON.parse(localStorage.getItem('231interp')||'{}')}catch(e){return {}} })());
+const S = Object.assign({mode:0, voice:0, rate:1.1, fs:16, top:false, showKo:false, src:'mic'}, (()=>{ try{return JSON.parse(localStorage.getItem('231interp')||'{}')}catch(e){return {}} })());
 const saveS = () => { try{ localStorage.setItem('231interp', JSON.stringify(S)) }catch(e){} };
 
 const items = {list:[], talk:[]};
@@ -219,7 +227,7 @@ async function translate(text, en, ai, ctx){
 async function loadCfg(){ try { CFG = await api('/api/config'); } catch(e){} drawCredit(); }
 function drawCredit(){
   const e = CFG.engine || 'google';
-  $('credit').textContent = `231 통역 v1.2.1 · 번역: ${ENG_LABEL[e]}${lastMs && lastEngine==e ? ' ('+(lastMs/1000).toFixed(1)+'초)' : ''} · Made by Lee Sang Il`;
+  $('credit').textContent = `231 통역 v1.3.0 · 번역: ${ENG_LABEL[e]}${lastMs && lastEngine==e ? ' ('+(lastMs/1000).toFixed(1)+'초)' : ''} · Made by Lee Sang Il`;
   sync();
 }
 
@@ -246,6 +254,7 @@ function render(forceBottom){
       ['headphones','듣기 통역','마이크를 누르고 영어를 들려주세요.\n번역된 한국어를 크게 보여주고,\n이어폰을 끼고 있으면 한국어 음성으로 들려줍니다.'],
       ['chat','대화 통역','말할 사람의 언어 버튼을 누르고 말하세요.\n번역된 말을 화면에 보여주고 소리로 들려줍니다.'],
       ['text','텍스트만','마이크를 누르면 영어 원문과\n한국어 번역을 함께 기록합니다. (소리 없음)']][S.mode];
+    if (S.src=='pc' && S.mode!=1) e[2] = '유튜브·화상회의 등 PC에서 나는 영어를 통역합니다.\n① 아래 화면 버튼을 누르세요.\n② 공유 창에서 "전체 화면"을 고르고\n   "시스템 오디오도 공유"를 켠 뒤 "공유"를 누르세요.';
     v.innerHTML = `<div class="empty"><div class="circ">${IC[e[0]]}</div><b>${e[1]}</b><p>${e[2]}</p></div>`;
     sync();
     return;
@@ -279,15 +288,25 @@ function render(forceBottom){
   if (atBottom) v.scrollTop = v.scrollHeight;
   sync();
 }
-function voiceOn(){ return S.voice==1 || (S.voice==0 && headphones); }
+function voiceOn(){ if (S.src=='pc' && S.mode!=1) return S.voice==1; return S.voice==1 || (S.voice==0 && headphones); }
 function drawCtrl(){
   const on = !!listenLang;
   let st;
-  if (S.mode==0) st = on ? '듣는 중 — 영어를 한국어로 통역합니다' : '마이크를 누르면 영어를 듣고 한국어로 통역합니다';
-  else if (S.mode==2) st = on ? '기록 중 — 영어 원문과 한국어 번역을 표시합니다' : '마이크를 누르면 원문과 번역을 기록합니다';
+  const pc = S.src=='pc' && S.mode!=1;
+  if (S.mode==0) st = on ? (pc ? 'PC 소리 듣는 중 — 영어를 한국어로 통역합니다' : '듣는 중 — 영어를 한국어로 통역합니다')
+                         : (pc ? '버튼을 누르고 공유 창에서 "시스템 오디오 공유"를 켜 주세요' : '마이크를 누르면 영어를 듣고 한국어로 통역합니다');
+  else if (S.mode==2) st = on ? (pc ? 'PC 소리 기록 중 — 영어 원문과 번역을 표시합니다' : '기록 중 — 영어 원문과 한국어 번역을 표시합니다')
+                              : (pc ? '버튼을 누르고 공유 창에서 "시스템 오디오 공유"를 켜 주세요' : '마이크를 누르면 원문과 번역을 기록합니다');
   else st = !on ? '말할 사람의 언어 버튼을 누르세요' : listenLang=='en-US' ? 'English 듣는 중 — 한국어로 통역해서 들려줍니다' : '한국어 듣는 중 — 영어로 통역해서 들려줍니다';
   $('stxt').textContent = st;
   $('status').classList.toggle('live', on);
+  const sw = $('srcsw');
+  if (S.mode==1) sw.innerHTML = '';
+  else {
+    sw.innerHTML = `<div class="seg"><button id="srcMic" class="${S.src!='pc'?'sel':''}" ${on?'disabled':''}>${IC.mic}마이크</button><button id="srcPc" class="${S.src=='pc'?'sel':''}" ${on?'disabled':''} title="유튜브·화상회의 등 PC에서 나는 영어 소리를 통역">${IC.monitor}PC 소리 (유튜브 등)</button></div>`;
+    $('srcMic').onclick = () => { S.src = 'mic'; saveS(); drawCtrl(); render(); };
+    $('srcPc').onclick = () => { S.src = 'pc'; saveS(); drawCtrl(); render(); };
+  }
   const c = $('ctrl');
   if (S.mode==1){
     const e = listenLang=='en-US', k = listenLang=='ko-KR';
@@ -298,11 +317,12 @@ function drawCtrl(){
     $('bko').onclick = () => toggle('ko-KR');
     return;
   }
-  const mic = `<button class="mic ${on?'on':''}" id="mic" title="듣기 시작/멈추기 (Space)">${on?IC.stop:IC.mic}</button>`;
+  const mic = `<button class="mic ${on?'on':''}" id="mic" title="듣기 시작/멈추기 (Space)">${on?IC.stop:(pc?IC.monitor:IC.mic)}</button>`;
   const clr = `<button class="chip" id="clr">${IC.trash}<span><b>지우기</b></span></button>`;
   if (S.mode==0){
     let ico, l1, l2;
-    if (S.voice==2){ ico='mute'; l1='음성 끔'; l2='화면에만 표시'; }
+    if (pc && S.voice!=1){ ico='mute'; l1='PC 소리 모드'; l2='음성 끔 · 메모로 표시'; }
+    else if (S.voice==2){ ico='mute'; l1='음성 끔'; l2='화면에만 표시'; }
     else if (S.voice==1){ ico='speaker'; l1='음성 항상 켬'; l2= headphones?'이어폰으로 들려줌':'스피커로 들려줌'; }
     else if (headphones){ ico='headphones'; l1='이어폰 연결됨'; l2='한국어 음성 켜짐'; }
     else { ico='headphones'; l1='이어폰 없음'; l2='음성 자동 꺼짐'; }
@@ -312,7 +332,7 @@ function drawCtrl(){
     c.innerHTML = `<div class="side">${clr}</div>${mic}<div class="side r"><button class="chip" id="cpy">${IC.copy}<span><b>복사</b></span></button><button class="chip" id="sav">${IC.save}<span><b>저장</b></span></button></div>`;
     $('cpy').onclick = copyAll; $('sav').onclick = saveAll;
   }
-  $('mic').onclick = () => toggle('en-US');
+  $('mic').onclick = () => { if (listenLang) stopListen(); else if (pc) startPc(); else startListen('en-US'); };
   $('clr').onclick = clearItems;
 }
 function setMode(m){
@@ -337,13 +357,18 @@ function toast(t, ms){ const e=$('toast'); e.textContent=t; e.classList.add('sho
 // ───── 음성 인식 (Edge/Chrome 내장) ─────
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function toggle(lang){ if (listenLang==lang) stopListen(); else startListen(lang); }
-function startListen(lang){
+let pcStream = null, pcTrack = null;
+function startListen(lang, track){
   if (!SR){ banner('이 브라우저에서는 음성 인식을 쓸 수 없습니다. Microsoft Edge 또는 Chrome이 필요합니다.'); return; }
-  stopListen(true);
+  stopListen(true, !!track);
   hideBanner();
   listenLang = lang;
   clearInterim();
   const g = ++recGen;
+  makeRec(g, lang, track || null);
+  drawCtrl();
+}
+function makeRec(g, lang, track){
   const r = new SR();
   r.lang = lang; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
   r.onresult = e => {
@@ -361,10 +386,12 @@ function startListen(lang){
     const er = e.error;
     if (er=='no-speech' || er=='aborted') return;
     if (er=='not-allowed' || er=='service-not-allowed'){
-      fail('마이크 사용이 허용되지 않았습니다.\n① 창 위쪽에 마이크 허용을 묻는 창이 뜨면 "허용"을 눌러 주세요.\n② Windows 설정 > 개인 정보 및 보안 > 마이크에서 "마이크 액세스"와 "데스크톱 앱이 마이크에 액세스하도록 허용"을 켜 주세요.',
+      if (track) fail('PC 소리를 인식하지 못했습니다. (권한 오류)\nEdge를 최신 버전으로 업데이트한 뒤 다시 시도해 주세요.');
+      else fail('마이크 사용이 허용되지 않았습니다.\n① 창 위쪽에 마이크 허용을 묻는 창이 뜨면 "허용"을 눌러 주세요.\n② Windows 설정 > 개인 정보 및 보안 > 마이크에서 "마이크 액세스"와 "데스크톱 앱이 마이크에 액세스하도록 허용"을 켜 주세요.',
         [['마이크 권한 다시 요청', askMic], ['Windows 마이크 설정 열기', openSet('ms-settings:privacy-microphone')]]);
     } else if (er=='audio-capture'){
-      fail('마이크를 찾을 수 없습니다. 마이크(또는 이어폰 마이크)가 연결되어 있는지 확인해 주세요.', [['Windows 소리 설정 열기', openSet('ms-settings:sound')]]);
+      if (track) fail('PC 소리를 가져오지 못했습니다. 공유를 다시 시작해 주세요.');
+      else fail('마이크를 찾을 수 없습니다. 마이크(또는 이어폰 마이크)가 연결되어 있는지 확인해 주세요.', [['Windows 소리 설정 열기', openSet('ms-settings:sound')]]);
     } else if (er=='network'){
       fail('음성 인식 서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.\n(회사망에서 막혀 있으면 음성 인식이 되지 않을 수 있습니다)');
     } else if (er=='language-not-supported'){
@@ -373,15 +400,51 @@ function startListen(lang){
   };
   r.onend = () => {
     if (g != recGen || listenLang != lang) return;
-    setTimeout(() => { if (g == recGen && listenLang == lang){ try{ r.start(); }catch(e){} } }, 150);   // 끊기면 바로 다시 듣기
+    if (track && track.readyState != 'live') return;
+    // 끊기면 바로 다시 듣기 (PC 소리는 새 인식기로 다시 연결)
+    setTimeout(() => {
+      if (g != recGen || listenLang != lang) return;
+      if (track) makeRec(g, lang, track);
+      else { try{ r.start(); }catch(e){} }
+    }, 120);
   };
   rec = r;
-  try { r.start(); } catch(e){ fail('음성 인식을 시작하지 못했습니다. ' + e.message); return; }
-  drawCtrl();
+  try { if (track) r.start(track); else r.start(); }
+  catch(e){
+    if (track) fail('이 Edge 버전은 PC 소리 인식을 지원하지 않습니다. Edge를 최신 버전으로 업데이트해 주세요.\n(Edge 설정 > Microsoft Edge 정보)');
+    else fail('음성 인식을 시작하지 못했습니다. ' + e.message);
+  }
 }
-function stopListen(silent){
+async function startPc(){
+  stopListen(true);
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({video:true,
+      audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false},
+      systemAudio:'include', selfBrowserSurface:'exclude', surfaceSwitching:'include', monitorTypeSurfaces:'include'});
+  } catch(e){
+    drawCtrl();
+    if (e && e.name=='NotAllowedError') toast('공유를 취소했습니다');
+    else banner('PC 소리 공유를 시작하지 못했습니다. ' + (e && e.message || ''));
+    return;
+  }
+  const track = stream.getAudioTracks()[0];
+  if (!track){
+    stream.getTracks().forEach(t => t.stop());
+    banner('소리가 공유되지 않았습니다.\n공유 창에서 "전체 화면"을 고르고 아래의 "시스템 오디오도 공유"를 켠 뒤 "공유"를 눌러 주세요.\n(유튜브 탭만 공유할 때는 "탭 오디오도 공유"를 켜 주세요)');
+    drawCtrl();
+    return;
+  }
+  pcStream = stream; pcTrack = track;
+  track.onended = () => { if (pcTrack === track){ stopListen(); toast('PC 소리 공유가 끝났습니다'); } };
+  stream.getVideoTracks().forEach(t => t.onended = () => { if (pcTrack === track) stopListen(); });
+  speechSynthesis.cancel();
+  startListen('en-US', track);
+}
+function stopListen(silent, keepPc){
   recGen++;
   if (rec){ try{ rec.abort(); }catch(e){} rec = null; }
+  if (!keepPc && pcStream){ const st = pcStream; pcStream = null; pcTrack = null; st.getTracks().forEach(t => { try{ t.stop(); }catch(e){} }); }
   if (listenLang){ listenLang = null; clearInterim(); render(); }
   if (!silent) drawCtrl();
 }
@@ -390,7 +453,7 @@ async function askMic(){
   try { const s = await navigator.mediaDevices.getUserMedia({audio:true}); s.getTracks().forEach(t=>t.stop()); hideBanner(); toast('마이크가 허용되었습니다'); }
   catch(e){ toast('마이크 권한이 거부되어 있습니다'); }
 }
-const suppressed = () => !headphones && Date.now() < suppressUntil;
+const suppressed = () => (!headphones || pcTrack) && Date.now() < suppressUntil;
 function clearInterim(){ interim.src = interim.dst = interim.forSrc = ''; }
 function onInterim(t){
   if (!listenLang || suppressed()) return;
@@ -524,13 +587,13 @@ function drawMenu(){
     else if (b.dataset.a=='top') setTop(!S.top);
     else if (b.dataset.a=='mic') askMic();
     else if (b.dataset.a=='snd') openSet('ms-settings:sound')();
-    else if (b.dataset.a=='about') alert('231 통역 v1.2.1\nMade by Lee Sang Il\n\n영어 → 한국어 실시간 통역\n· 듣기: 영어를 듣고 한국어로 보여주고 이어폰으로 들려줌\n· 대화: 영어 ↔ 한국어 양방향 통역\n· 텍스트만: 원문과 번역을 함께 기록\n\n음성 인식·음성: Microsoft Edge 내장 기능\n번역: Google 번역 / Gemini / Claude / ChatGPT (선택)');
+    else if (b.dataset.a=='about') alert('231 통역 v1.3.0\nMade by Lee Sang Il\n\n영어 → 한국어 실시간 통역\n· 듣기: 영어를 듣고 한국어로 보여주고 이어폰으로 들려줌\n· 대화: 영어 ↔ 한국어 양방향 통역\n· 텍스트만: 원문과 번역을 함께 기록\n· PC 소리: 유튜브·화상회의 소리를 바로 통역\n\n음성 인식·음성: Microsoft Edge 내장 기능\n번역: Google 번역 / Gemini / Claude / ChatGPT (선택)');
     saveS(); m.classList.remove('show'); drawCtrl();
   });
 }
 addEventListener('keydown', e => {
   if (e.target && e.target.tagName=='INPUT') return;
-  if (e.code=='Space' && S.mode!=1 && !e.repeat){ e.preventDefault(); toggle('en-US'); }
+  if (e.code=='Space' && S.mode!=1 && !e.repeat){ e.preventDefault(); if (listenLang) stopListen(); else if (S.src=='pc') startPc(); else startListen('en-US'); }
   if (e.code=='Escape' && listenLang) stopListen();
 });
 
@@ -628,6 +691,7 @@ if (DEMO){
   items.talk.push({src:'Thank you. Could we also review the test results there?', dst:'감사합니다. 거기서 시험 결과도 함께 검토할 수 있을까요?', en:true});
   headphones = true; outName = 'Galaxy Buds2 Pro';
   S.mode = DEMO=='talk' ? 1 : DEMO=='text' ? 2 : 0; S.voice = 0;
+  S.src = DEMO=='pc' ? 'pc' : 'mic';
   listenLang = DEMO=='talk' ? 'ko-KR' : 'en-US';
   if (DEMO!='talk'){ interim.src = 'We will share the improvement plan with the'; interim.dst = '개선 계획을 공유할 예정입니다'; }
   if (DEMO=='banner'){ listenLang = null; clearInterim(); banner('마이크 사용이 허용되지 않았습니다.\n① 창 위쪽에 마이크 허용을 묻는 창이 뜨면 "허용"을 눌러 주세요.\n② Windows 설정 > 개인 정보 및 보안 > 마이크에서 "마이크 액세스"와 "데스크톱 앱이 마이크에 액세스하도록 허용"을 켜 주세요.', [['마이크 권한 다시 요청', askMic], ['Windows 마이크 설정 열기', ()=>{}]]); }
