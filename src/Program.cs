@@ -96,6 +96,17 @@ namespace Interp231
             return null;
         }
 
+        static string FindChrome()
+        {
+            string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            string pf = Environment.GetEnvironmentVariable("ProgramW6432") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            foreach (string p in new[] { AppPath("chrome.exe"), Path.Combine(pf, @"Google\Chrome\Application\chrome.exe"),
+                                         Path.Combine(pf86, @"Google\Chrome\Application\chrome.exe"), Path.Combine(local, @"Google\Chrome\Application\chrome.exe") })
+                if (!string.IsNullOrEmpty(p) && File.Exists(p)) return p;
+            return null;
+        }
+
         static string AppPath(string exe)
         {
             foreach (RegistryKey root in new[] { Registry.CurrentUser, Registry.LocalMachine })
@@ -314,10 +325,18 @@ namespace Interp231
                 case "/api/openside":
                     LaunchSide();
                     Json(ns, "{\"ok\":true}"); return;
+                case "/api/chromecaption":
+                    {
+                        string ch = FindChrome();
+                        if (ch == null) { Json(ns, "{\"error\":\"nochrome\"}"); return; }
+                        try { Process.Start(new ProcessStartInfo(ch, "chrome://settings/accessibility") { UseShellExecute = false }); Json(ns, "{\"ok\":true}"); }
+                        catch (Exception ex) { Json(ns, "{\"error\":" + Js(ex.Message) + "}"); }
+                        return;
+                    }
                 case "/api/openurl":
                     {
                         string u = qs.TryGetValue("u", out v) ? v : "";
-                        if (u == "https://aistudio.google.com/apikey" || u == "https://console.anthropic.com/settings/keys" || u == "https://platform.openai.com/api-keys")
+                        if (u == "https://aistudio.google.com/apikey" || u == "https://console.anthropic.com/settings/keys" || u == "https://platform.openai.com/api-keys" || u == "https://www.google.com/chrome/")
                             try { Process.Start(new ProcessStartInfo(u) { UseShellExecute = true }); } catch { }
                         Json(ns, "{\"ok\":true}"); return;
                     }
