@@ -41,7 +41,7 @@ svg{display:block}
 <body>
 <div class="top">
   <svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
-  <span class="tt" id="tt">단어·숙어 (중3 이상)</span>
+  <span class="tt" id="tt">단어·숙어</span>
   <button class="ib" id="fminus" title="글자 작게" style="font-size:11px">가</button>
   <button class="ib" id="fplus" title="글자 크게" style="font-size:15px">가</button>
   <button class="ib" id="cpy" title="단어장 복사"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg></button>
@@ -77,7 +77,7 @@ function entryHtml(e, isNew){
 function render(newOne){
   const v = $('view');
   const atBottom = v.scrollHeight - v.scrollTop - v.clientHeight < 40;
-  if (!list.length){ v.innerHTML = '<div class="empty">본 창에서 인식한 영어 문장의\n중3 이상 단어와 숙어가 여기에 쌓입니다</div>'; count(); return; }
+  if (!list.length){ v.innerHTML = '<div class="empty">본 창에서 인식한 영어 문장의\n주요 단어와 숙어가 여기에 쌓입니다</div>'; count(); return; }
   v.innerHTML = list.map((e, i) => entryHtml(e, newOne && i == list.length-1)).join('');
   v.querySelectorAll('[data-say]').forEach(x => x.onclick = () => say(x.dataset.say));
   if (atBottom || newOne) v.scrollTop = v.scrollHeight;
@@ -86,7 +86,7 @@ function render(newOne){
 function count(){
   const n = list.reduce((a, e) => a + (e.words||[]).length + (e.idioms||[]).length, 0);
   const via = list.length ? list[list.length-1].via : '';
-  $('tt').textContent = `단어·숙어 (중3 이상) · ${n}개` + (via ? ` · ${via}` : '');
+  $('tt').textContent = `단어·숙어 · ${n}개` + (via ? ` · ${via}` : '');
 }
 const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('231interp') : null;
 if (bc){

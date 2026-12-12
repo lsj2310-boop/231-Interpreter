@@ -188,7 +188,7 @@ svg{display:block}
   <div class="status" id="status"><i class="dot"></i><span id="stxt"></span><span class="meter" id="meter"><i></i><i></i><i></i><i></i><i></i><b id="mtxt"></b></span></div>
   <div class="srcsw" id="srcsw"></div>
   <div class="ctrl" id="ctrl"></div>
-  <div class="credit" id="credit">231 통역 v1.5.1 · Made by Lee Sang Il</div>
+  <div class="credit" id="credit">231 통역 v1.5.2 · Made by Lee Sang Il</div>
 </div>
 <div class="menu" id="menu"></div>
 <div class="toast" id="toast"></div>
@@ -274,7 +274,7 @@ async function translate(text, en, ai, ctx){
 async function loadCfg(){ try { CFG = await api('/api/config'); } catch(e){} drawCredit(); }
 function drawCredit(){
   const e = CFG.engine || 'google';
-  $('credit').textContent = `231 통역 v1.5.1 · 번역: ${ENG_LABEL[e]}${lastMs && lastEngine==e ? ' ('+(lastMs/1000).toFixed(1)+'초)' : ''} · Made by Lee Sang Il`;
+  $('credit').textContent = `231 통역 v1.5.2 · 번역: ${ENG_LABEL[e]}${lastMs && lastEngine==e ? ' ('+(lastMs/1000).toFixed(1)+'초)' : ''} · Made by Lee Sang Il`;
   sync();
 }
 
@@ -779,7 +779,7 @@ function drawMenu(){
     else if (b.dataset.a=='top') setTop(!S.top);
     else if (b.dataset.a=='mic') askMic();
     else if (b.dataset.a=='snd') openSet('ms-settings:sound')();
-    else if (b.dataset.a=='about') alert('231 통역 v1.5.1\nMade by Lee Sang Il\n\n영어 → 한국어 실시간 통역\n· 듣기: 영어를 듣고 한국어로 보여주고 이어폰으로 들려줌\n· 대화: 영어 ↔ 한국어 양방향 통역\n· 텍스트만: 원문과 번역을 함께 기록\n· 유튜브·영상: Chrome 실시간 번역 안내\n\n음성 인식·음성: Microsoft Edge 내장 기능\n번역: Google 번역 / Gemini / Claude / ChatGPT (선택)');
+    else if (b.dataset.a=='about') alert('231 통역 v1.5.2\nMade by Lee Sang Il\n\n영어 → 한국어 실시간 통역\n· 듣기: 영어를 듣고 한국어로 보여주고 이어폰으로 들려줌\n· 대화: 영어 ↔ 한국어 양방향 통역\n· 텍스트만: 원문과 번역을 함께 기록\n· 유튜브·영상: Chrome 실시간 번역 안내\n\n음성 인식·음성: Microsoft Edge 내장 기능\n번역: Google 번역 / Gemini / Claude / ChatGPT (선택)');
     saveS(); m.classList.remove('show'); drawCtrl();
   });
 }
