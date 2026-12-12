@@ -150,6 +150,8 @@ svg{display:block}
 .menu button{display:flex;width:100%;padding:8px 16px;text-align:left;gap:8px}
 .menu button:hover{background:var(--light)}
 .menu button .ck{width:14px;color:var(--blue);font-weight:700}
+.oprow{display:flex;align-items:center;gap:8px;padding:4px 16px 8px;font-size:11.5px;color:var(--gray2)}
+.oprow input{flex:1;accent-color:var(--blue);cursor:pointer}
 .menu hr{border:0;border-top:1px solid var(--light);margin:6px 0}
 .toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);max-width:90%;text-align:center;background:#323232;color:#fff;padding:8px 16px;border-radius:18px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:.95}
@@ -172,7 +174,7 @@ svg{display:block}
   <div class="status" id="status"><i class="dot"></i><span id="stxt"></span><span class="meter" id="meter"><i></i><i></i><i></i><i></i><i></i><b id="mtxt"></b></span></div>
   <div class="srcsw" id="srcsw"></div>
   <div class="ctrl" id="ctrl"></div>
-  <div class="credit" id="credit">231 통역 v1.4.0 · Made by Lee Sang Il</div>
+  <div class="credit" id="credit">231 통역 v1.4.1 · Made by Lee Sang Il</div>
 </div>
 <div class="menu" id="menu"></div>
 <div class="toast" id="toast"></div>
@@ -224,7 +226,7 @@ const $ = id => document.getElementById(id);
 const esc = s => (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 // ───── 설정 ─────
-const S0 = Object.assign({mode:0, voice:0, rate:1.1, fs:16, top:false, showKo:false, src:'mic', pcAi:false}, (()=>{ try{return JSON.parse(localStorage.getItem('231interp')||'{}')}catch(e){return {}} })());
+const S0 = Object.assign({mode:0, voice:0, rate:1.1, fs:16, top:false, showKo:false, src:'mic', pcAi:false, opacity:100}, (()=>{ try{return JSON.parse(localStorage.getItem('231interp')||'{}')}catch(e){return {}} })());
 const S = S0; S.src = 'mic';
 const saveS = () => { try{ localStorage.setItem('231interp', JSON.stringify(S)) }catch(e){} };
 
@@ -257,7 +259,7 @@ async function translate(text, en, ai, ctx){
 async function loadCfg(){ try { CFG = await api('/api/config'); } catch(e){} drawCredit(); }
 function drawCredit(){
   const e = CFG.engine || 'google';
-  $('credit').textContent = `231 통역 v1.4.0 · 번역: ${ENG_LABEL[e]}${lastMs && lastEngine==e ? ' ('+(lastMs/1000).toFixed(1)+'초)' : ''} · Made by Lee Sang Il`;
+  $('credit').textContent = `231 통역 v1.4.1 · 번역: ${ENG_LABEL[e]}${lastMs && lastEngine==e ? ' ('+(lastMs/1000).toFixed(1)+'초)' : ''} · Made by Lee Sang Il`;
   sync();
 }
 
@@ -702,6 +704,17 @@ function saveAll(){
 function applyFs(){ document.documentElement.style.setProperty('--fs', S.fs + 'px'); }
 $('fminus').onclick = () => { S.fs = Math.max(12, S.fs-1); applyFs(); saveS(); };
 $('fplus').onclick = () => { S.fs = Math.min(36, S.fs+1); applyFs(); saveS(); };
+let opT = 0, opWant = 100;
+function setOpacity(v){
+  opWant = v;
+  if (opT) return;
+  opT = setTimeout(() => { opT = 0; api('/api/opacity?v=' + opWant).catch(()=>{}); }, 60);
+}
+// 시작할 때 저장된 투명도 적용 (창이 뜰 때까지 몇 번 시도)
+(function applyOpacityAtStart(n){
+  if (S.opacity >= 100) return;
+  api('/api/opacity?v=' + S.opacity).then(j => { if (!j.ok && n < 10) setTimeout(() => applyOpacityAtStart(n+1), 700); }).catch(()=>{});
+})(0);
 function setTop(on){ S.top = on; saveS(); $('pin').classList.toggle('on', on); api('/api/topmost?on='+(on?1:0)).catch(()=>{}); sync(); }
 $('pin').onclick = () => setTop(!S.top);
 $('more').onclick = e => { e.stopPropagation(); drawMenu(); $('menu').classList.toggle('show'); };
@@ -723,11 +736,14 @@ function drawMenu(){
   ['자동 — 이어폰이 연결되어 있을 때만','항상 켜기','끄기 (화면에만 표시)'].forEach((t,i)=> h += `<button data-v="${i}">${ck(S.voice==i)}${t}</button>`);
   h += '<hr><div class="h">음성 속도</div>';
   rates.forEach(r => h += `<button data-r="${r[1]}">${ck(Math.abs(S.rate-r[1])<.01)}${r[0]}</button>`);
+  h += `<hr><div class="h">창 투명도 <span id="opv" style="float:right;color:var(--blueDark)">${S.opacity}%</span></div>`;
+  h += `<div class="oprow"><span>흐리게</span><input type="range" id="oprange" min="20" max="100" step="5" value="${S.opacity}"><span>선명</span></div>`;
   h += `<hr><button data-a="top">${ck(S.top)}항상 위에 표시</button>`;
   h += `<button data-a="mic"><span class="ck"></span>마이크 권한 확인</button>`;
   h += `<button data-a="snd"><span class="ck"></span>Windows 소리 설정 열기 (출력 장치)</button>`;
   h += `<button data-a="about"><span class="ck"></span>231 통역 정보</button>`;
   const m = $('menu'); m.innerHTML = h;
+  $('oprange').oninput = e => { S.opacity = +e.target.value; $('opv').textContent = S.opacity + '%'; setOpacity(S.opacity); saveS(); };
   m.querySelectorAll('button').forEach(b => b.onclick = () => {
     if (b.dataset.e){ selectEngine(b.dataset.e); }
     else if (b.dataset.a=='keys') openKeys(CFG.engine=='google' ? 'gemini' : CFG.engine);
@@ -739,11 +755,12 @@ function drawMenu(){
     else if (b.dataset.a=='top') setTop(!S.top);
     else if (b.dataset.a=='mic') askMic();
     else if (b.dataset.a=='snd') openSet('ms-settings:sound')();
-    else if (b.dataset.a=='about') alert('231 통역 v1.4.0\nMade by Lee Sang Il\n\n영어 → 한국어 실시간 통역\n· 듣기: 영어를 듣고 한국어로 보여주고 이어폰으로 들려줌\n· 대화: 영어 ↔ 한국어 양방향 통역\n· 텍스트만: 원문과 번역을 함께 기록\n· 유튜브·영상: Chrome 실시간 번역 안내\n\n음성 인식·음성: Microsoft Edge 내장 기능\n번역: Google 번역 / Gemini / Claude / ChatGPT (선택)');
+    else if (b.dataset.a=='about') alert('231 통역 v1.4.1\nMade by Lee Sang Il\n\n영어 → 한국어 실시간 통역\n· 듣기: 영어를 듣고 한국어로 보여주고 이어폰으로 들려줌\n· 대화: 영어 ↔ 한국어 양방향 통역\n· 텍스트만: 원문과 번역을 함께 기록\n· 유튜브·영상: Chrome 실시간 번역 안내\n\n음성 인식·음성: Microsoft Edge 내장 기능\n번역: Google 번역 / Gemini / Claude / ChatGPT (선택)');
     saveS(); m.classList.remove('show'); drawCtrl();
   });
 }
 addEventListener('keydown', e => {
+  if (e.ctrlKey && e.shiftKey && (e.key=='ArrowUp' || e.key=='ArrowDown')){ e.preventDefault(); S.opacity = Math.max(20, Math.min(100, S.opacity + (e.key=='ArrowUp'?10:-10))); setOpacity(S.opacity); saveS(); toast('창 투명도 ' + S.opacity + '%'); return; }
   if (e.target && e.target.tagName=='INPUT') return;
   if (e.code=='Space' && S.mode!=1 && !e.repeat){ e.preventDefault(); if (listenLang) stopListen(); else if (S.src=='pc') startPc(); else startListen('en-US'); }
   if (e.code=='Escape' && listenLang) stopListen();

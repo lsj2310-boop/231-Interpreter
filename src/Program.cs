@@ -349,6 +349,13 @@ namespace Interp231
                         Json(ns, "{\"headphones\":" + (hp ? "true" : "false") + ",\"name\":" + Js(name ?? "") + "}");
                         return;
                     }
+                case "/api/opacity":
+                    {
+                        int pct;
+                        if (!int.TryParse(qs.TryGetValue("v", out v) ? v : "100", out pct)) pct = 100;
+                        bool ok = Win.SetOpacity(pct, qs.ContainsKey("side"));
+                        Json(ns, "{\"ok\":" + (ok ? "true" : "false") + "}"); return;
+                    }
                 case "/api/topmost":
                     Win.SetTopMost(qs.TryGetValue("on", out v) && v == "1");
                     Json(ns, "{\"ok\":true}"); return;
@@ -453,6 +460,45 @@ namespace Interp231
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder sb, int max);
         [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int idx);
+        [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int idx, int v);
+        [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
+
+        // 창 투명도 (percent 20~100). side=false → 메인 창, true → 번역 메모
+        public static bool SetOpacity(int percent, bool side)
+        {
+            bool found = false;
+            int p = Math.Max(20, Math.Min(100, percent));
+            try
+            {
+                EnumWindows(delegate (IntPtr h, IntPtr l)
+                {
+                    if (!IsWindowVisible(h)) return true;
+                    StringBuilder sb = new StringBuilder(256);
+                    GetWindowText(h, sb, 256);
+                    string t = sb.ToString();
+                    bool isSide = t.StartsWith("231 통역 - ");
+                    bool isMain = t == "231 통역";
+                    if ((side && isSide) || (!side && isMain))
+                    {
+                        int ex = GetWindowLong(h, -20);
+                        if (p >= 100)
+                        {
+                            if ((ex & 0x80000) != 0) { SetLayeredWindowAttributes(h, 0, 255, 2); SetWindowLong(h, -20, ex & ~0x80000); }
+                        }
+                        else
+                        {
+                            if ((ex & 0x80000) == 0) SetWindowLong(h, -20, ex | 0x80000);
+                            SetLayeredWindowAttributes(h, 0, (byte)(p * 255 / 100), 2);
+                        }
+                        found = true;
+                    }
+                    return true;
+                }, IntPtr.Zero);
+            }
+            catch { }
+            return found;
+        }
 
         public static void SetTopMost(bool on)
         {
