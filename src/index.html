@@ -43,7 +43,9 @@ svg{display:block}
 .banner .links{margin-top:6px;display:flex;gap:14px;flex-wrap:wrap}
 .banner .links button{color:var(--blue);font-weight:700;font-size:13px}
 /* 내용 */
-.view{flex:1;overflow-y:auto;padding:12px 18px;user-select:text}
+.view{flex:1;overflow-y:auto;padding:12px 18px}
+.wd{cursor:help;border-radius:3px;transition:background .1s}
+.wd:hover{background:#d2e3fc;color:var(--blueDark)}
 .view::-webkit-scrollbar{width:10px}.view::-webkit-scrollbar-thumb{background:#dadce0;border-radius:5px;border:2px solid #fff}
 .empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--gray);gap:8px;user-select:none}
 .empty .circ{width:76px;height:76px;border-radius:50%;background:var(--blueSoft);display:grid;place-items:center;color:var(--blue);margin-bottom:10px}
@@ -186,7 +188,7 @@ svg{display:block}
   <div class="status" id="status"><i class="dot"></i><span id="stxt"></span><span class="meter" id="meter"><i></i><i></i><i></i><i></i><i></i><b id="mtxt"></b></span></div>
   <div class="srcsw" id="srcsw"></div>
   <div class="ctrl" id="ctrl"></div>
-  <div class="credit" id="credit">231 통역 v1.5.0 · Made by Lee Sang Il</div>
+  <div class="credit" id="credit">231 통역 v1.5.1 · Made by Lee Sang Il</div>
 </div>
 <div class="menu" id="menu"></div>
 <div class="toast" id="toast"></div>
@@ -272,7 +274,7 @@ async function translate(text, en, ai, ctx){
 async function loadCfg(){ try { CFG = await api('/api/config'); } catch(e){} drawCredit(); }
 function drawCredit(){
   const e = CFG.engine || 'google';
-  $('credit').textContent = `231 통역 v1.5.0 · 번역: ${ENG_LABEL[e]}${lastMs && lastEngine==e ? ' ('+(lastMs/1000).toFixed(1)+'초)' : ''} · Made by Lee Sang Il`;
+  $('credit').textContent = `231 통역 v1.5.1 · 번역: ${ENG_LABEL[e]}${lastMs && lastEngine==e ? ' ('+(lastMs/1000).toFixed(1)+'초)' : ''} · Made by Lee Sang Il`;
   sync();
 }
 
@@ -309,25 +311,25 @@ function render(forceBottom){
     list.forEach((it,i)=>{
       const cur = !hasI && i==list.length-1;
       if (K){
-        if (cur) h += `<div class="card">${dstHtml(it,'ko')}<div class="en">${esc(it.src)}</div></div>`;
-        else h += `<div class="old">${dstHtml(it,'ko')}<div class="en">${esc(it.src)}</div></div>`;
+        if (cur) h += `<div class="card">${dstHtml(it,'ko')}<div class="en">${wen(it.src)}</div></div>`;
+        else h += `<div class="old">${dstHtml(it,'ko')}<div class="en">${wen(it.src)}</div></div>`;
       } else {
-        if (cur) h += `<div class="card"><div class="ko src-big">${esc(it.src)}</div></div>`;
-        else h += `<div class="old"><div class="ko">${esc(it.src)}</div><div class="en"></div></div>`;
+        if (cur) h += `<div class="card"><div class="ko src-big">${wen(it.src)}</div></div>`;
+        else h += `<div class="old"><div class="ko">${wen(it.src)}</div><div class="en"></div></div>`;
       }
     });
-    if (hasI) h += K ? `<div class="card live"><div class="ko dim">${esc(interim.dst||'…')}</div><div class="en">${esc(interim.src)}</div></div>`
-                     : `<div class="card live"><div class="ko src-big dim">${esc(interim.src)}</div></div>`;
+    if (hasI) h += K ? `<div class="card live"><div class="ko dim">${esc(interim.dst||'…')}</div><div class="en">${wen(interim.src)}</div></div>`
+                     : `<div class="card live"><div class="ko src-big dim">${wen(interim.src)}</div></div>`;
   } else if (S.mode==2){
-    list.forEach(it=>{ h += `<div class="row"><div class="t">${it.time}</div><div class="en">${esc(it.src)}</div>${K?dstHtml(it,'ko'):''}</div>`; });
-    if (hasI) h += `<div class="row live"><div class="t">● 듣는 중</div><div class="en">${esc(interim.src)}</div>${K?`<div class="ko">${esc(interim.dst)}</div>`:''}</div>`;
+    list.forEach(it=>{ h += `<div class="row"><div class="t">${it.time}</div><div class="en">${wen(it.src)}</div>${K?dstHtml(it,'ko'):''}</div>`; });
+    if (hasI) h += `<div class="row live"><div class="t">● 듣는 중</div><div class="en">${wen(interim.src)}</div>${K?`<div class="ko">${esc(interim.dst)}</div>`:''}</div>`;
   } else {
     list.forEach(it=>{
-      h += K ? `<div class="bub ${it.en?'':'ko-side'}"><div class="lb">${it.en?'English → 한국어':'한국어 → English'}</div>${dstHtml(it,'tr')}<div class="src">${esc(it.src)}</div></div>`
-             : `<div class="bub ${it.en?'':'ko-side'}"><div class="lb">${it.en?'English':'한국어'}</div><div class="tr">${esc(it.src)}</div></div>`;
+      h += K ? `<div class="bub ${it.en?'':'ko-side'}"><div class="lb">${it.en?'English → 한국어':'한국어 → English'}</div>${dstHtml(it,'tr')}<div class="src">${wen(it.src)}</div></div>`
+             : `<div class="bub ${it.en?'':'ko-side'}"><div class="lb">${it.en?'English':'한국어'}</div><div class="tr">${wen(it.src)}</div></div>`;
     });
-    if (hasI) h += K ? `<div class="bub live ${interim.en?'':'ko-side'}"><div class="lb">${interim.en?'English':'한국어'} · 듣는 중</div><div class="tr dim">${esc(interim.dst||'…')}</div><div class="src">${esc(interim.src)}</div></div>`
-                     : `<div class="bub live ${interim.en?'':'ko-side'}"><div class="lb">${interim.en?'English':'한국어'} · 듣는 중</div><div class="tr dim">${esc(interim.src)}</div></div>`;
+    if (hasI) h += K ? `<div class="bub live ${interim.en?'':'ko-side'}"><div class="lb">${interim.en?'English':'한국어'} · 듣는 중</div><div class="tr dim">${esc(interim.dst||'…')}</div><div class="src">${wen(interim.src)}</div></div>`
+                     : `<div class="bub live ${interim.en?'':'ko-side'}"><div class="lb">${interim.en?'English':'한국어'} · 듣는 중</div><div class="tr dim">${wen(interim.src)}</div></div>`;
   }
   v.innerHTML = h;
   if (atBottom) v.scrollTop = v.scrollHeight;
@@ -777,7 +779,7 @@ function drawMenu(){
     else if (b.dataset.a=='top') setTop(!S.top);
     else if (b.dataset.a=='mic') askMic();
     else if (b.dataset.a=='snd') openSet('ms-settings:sound')();
-    else if (b.dataset.a=='about') alert('231 통역 v1.5.0\nMade by Lee Sang Il\n\n영어 → 한국어 실시간 통역\n· 듣기: 영어를 듣고 한국어로 보여주고 이어폰으로 들려줌\n· 대화: 영어 ↔ 한국어 양방향 통역\n· 텍스트만: 원문과 번역을 함께 기록\n· 유튜브·영상: Chrome 실시간 번역 안내\n\n음성 인식·음성: Microsoft Edge 내장 기능\n번역: Google 번역 / Gemini / Claude / ChatGPT (선택)');
+    else if (b.dataset.a=='about') alert('231 통역 v1.5.1\nMade by Lee Sang Il\n\n영어 → 한국어 실시간 통역\n· 듣기: 영어를 듣고 한국어로 보여주고 이어폰으로 들려줌\n· 대화: 영어 ↔ 한국어 양방향 통역\n· 텍스트만: 원문과 번역을 함께 기록\n· 유튜브·영상: Chrome 실시간 번역 안내\n\n음성 인식·음성: Microsoft Edge 내장 기능\n번역: Google 번역 / Gemini / Claude / ChatGPT (선택)');
     saveS(); m.classList.remove('show'); drawCtrl();
   });
 }
@@ -1003,36 +1005,49 @@ function toggleVocab(){
 function drawVocabBtn(){ const b = $('vocabBtn'); if (b) b.classList.toggle('on', vocabOpen()); }
 setInterval(drawVocabBtn, 1000);
 
-// ───── 드래그하면 뜻 보기 ─────
-let popSeq = 0;
-function hidePop(){ $('pop').classList.remove('show'); }
-$('view').addEventListener('mouseup', () => setTimeout(showPopForSelection, 10));
-document.addEventListener('mousedown', e => { if (!$('pop').contains(e.target)) hidePop(); });
-async function showPopForSelection(){
-  const sel = window.getSelection();
-  const q = (sel ? sel.toString() : '').replace(/\s+/g, ' ').trim().replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
-  if (!q || !/[A-Za-z]/.test(q) || q.length > 400 || /[가-힣]/.test(q)) return;
-  const r = sel.getRangeAt(0).getBoundingClientRect();
+// ───── 단어에 마우스를 올리면 뜻 보기 ─────
+const wen = t => esc(t).replace(/[A-Za-z][A-Za-z'’-]*/g, m => `<span class="wd">${m}</span>`);
+let hoverEl = null, hoverT = 0, hideT = 0, popSeq = 0;
+function hidePop(){ $('pop').classList.remove('show'); hoverEl = null; }
+$('view').addEventListener('mousemove', e => {
+  const t = e.target.closest ? e.target.closest('.wd') : null;
+  if (t && hoverEl && t.textContent == hoverEl.textContent && $('pop').classList.contains('show')){ clearTimeout(hideT); return; }
+  if (t === hoverEl) return;
+  clearTimeout(hoverT);
+  if (!t){ hoverEl = null; clearTimeout(hideT); hideT = setTimeout(() => { if (!hoverEl) $('pop').classList.remove('show'); }, 350); return; }
+  hoverEl = t;
+  hoverT = setTimeout(() => showWordPop(t), 280);
+});
+$('view').addEventListener('mouseleave', () => { clearTimeout(hoverT); clearTimeout(hideT); hideT = setTimeout(() => { if (!$('pop').matches(':hover')) hidePop(); }, 350); });
+$('pop').addEventListener('mouseleave', () => { clearTimeout(hideT); hideT = setTimeout(hidePop, 300); });
+$('pop').addEventListener('mouseenter', () => clearTimeout(hideT));
+$('view').addEventListener('scroll', hidePop);
+async function showWordPop(el){
+  if (!el.isConnected) return;
+  const raw = el.textContent;
+  const w = raw.replace(/[’']s$/,'').replace(/[’']/g, "'").replace(/^-+|-+$/g,'');
+  if (!w) return;
+  const sentence = (el.parentElement ? el.parentElement.textContent : '') || '';
+  const r = el.getBoundingClientRect();
   const pop = $('pop'), seq = ++popSeq;
-  const single = !/\s/.test(q);
-  pop.innerHTML = `<div class="ph"><b>${esc(q.length > 60 ? q.slice(0,60)+'…' : q)}</b><button class="spk" id="pspk" title="발음 듣기">${IC.speaker}</button></div><div class="pb dim">찾는 중…</div>`;
-  pop.classList.add('show');
-  const W = Math.min(340, innerWidth - 20);
+  pop.innerHTML = `<div class="ph"><b>${esc(w)}</b><button class="spk" id="pspk" title="발음 듣기">${IC.speaker}</button></div><div class="pb dim">찾는 중…</div>`;
+  const W = Math.min(300, innerWidth - 20);
   pop.style.width = W + 'px';
   pop.style.left = Math.max(10, Math.min(innerWidth - W - 10, r.left + r.width/2 - W/2)) + 'px';
-  const below = r.bottom + 8, ph = 160;
-  pop.style.top = (below + ph < innerHeight - 120 ? below : Math.max(10, r.top - ph - 8)) + 'px';
-  $('pspk').onclick = () => { const u = new SpeechSynthesisUtterance(q); u.lang = 'en-US'; const v = pickVoice('en'); if (v) u.voice = v; u.rate = .9; speechSynthesis.speak(u); };
+  pop.style.top = (r.bottom + 6 + 150 < innerHeight - 110 ? r.bottom + 6 : Math.max(10, r.top - 156)) + 'px';
+  pop.classList.add('show');
+  $('pspk').onclick = () => { const u = new SpeechSynthesisUtterance(w); u.lang = 'en-US'; const v = pickVoice('en'); if (v) u.voice = v; u.rate = .9; speechSynthesis.cancel(); speechSynthesis.speak(u); };
   try {
     await loadVocabData();
-    const d = await dict(q);
+    const d = await dict(w.toLowerCase());
     if (seq != popSeq) return;
     if (d.error) throw new Error(d.error);
     let h = '';
-    if (single && d.dict && d.dict.length){
-      h = d.dict.slice(0,3).map(x => `<div class="pr"><span class="pos">${esc(posKo(x.pos))}</span>${esc(x.terms.join(', '))}</div>`).join('');
-    } else h = `<div class="pr tr">${esc(d.t)}</div>`;
-    const ids = single ? [] : findIdioms(q);
+    if (d.dict && d.dict.length) h = d.dict.slice(0,3).map(x => `<div class="pr"><span class="pos">${esc(posKo(x.pos))}</span>${esc(x.terms.join(', '))}</div>`).join('');
+    else if (d.t && d.t.toLowerCase() != w.toLowerCase()) h = `<div class="pr tr">${esc(d.t)}</div>`;
+    // 이 단어가 들어 있는 숙어
+    const lw = w.toLowerCase();
+    const ids = findIdioms(sentence).filter(x => { const m = sentence.match(IDIOMS.find(i => i.p == x.p).re); return m && m[0].toLowerCase().split(/\s+/).some(t => t.replace(/[^a-z'-]/g,'') == lw); });
     if (ids.length) h += ids.map(x => `<div class="pr"><span class="pos id">숙어</span><b>${esc(x.p)}</b> ${esc(x.ko)}</div>`).join('');
     pop.querySelector('.pb').outerHTML = `<div class="pb">${h || '<span class="dim">뜻을 찾지 못했습니다</span>'}</div>`;
   } catch(e){
