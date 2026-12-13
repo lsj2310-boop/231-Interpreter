@@ -27,13 +27,17 @@ namespace Interp231
         static string DataDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "231Interpreter"); } }
 
         [STAThread]
+        [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+
         static void Main(string[] args)
         {
+            try { SetProcessDPIAware(); } catch { }
             foreach (string a in args) if (a == "--serve-only") demo = true;
             bool created;
             using (Mutex mx = new Mutex(true, "231Interpreter_SingleInstance", out created))
             {
                 if (!created) { LaunchBrowser(); return; }   // 이미 실행 중 → 창만 다시 열기
+
                 TcpListener listener;
                 try
                 {
@@ -51,8 +55,11 @@ namespace Interp231
                 new Thread(delegate () { Engines.Warmup(); }) { IsBackground = true }.Start();
                 if (!demo && LaunchBrowser())
                 {
-                    Thread.Sleep(1500);
+                    Thread.Sleep(1200);
                     LaunchSide();
+                    Thread.Sleep(600);
+                    LaunchVocab();
+                    ArrangeSoon(15);
                 }
                 else if (!demo)
                 {
@@ -147,34 +154,63 @@ namespace Interp231
             return new[] { w, h, side ? x0 + w : x0, y };
         }
 
-        public static bool LaunchBrowser() { return Launch("/", ReadWin("window.txt") ?? DefaultWin(false)); }
-
-        public static bool LaunchSide()
+        // ───── 창 배치: 왼쪽 메인 / 오른쪽 위 번역 메모 / 오른쪽 아래 단어 메모 (겹치지 않게) ─────
+        // 반환: 물리 픽셀 기준 [메인, 메모, 단어] 각 {w,h,x,y}
+        public static int[][] Tile()
         {
-            int[] r = ReadWin("memo.txt");
-            if (r == null)
-            {
-                int[] m = ReadWin("window.txt") ?? DefaultWin(false);
-                r = new[] { 380, 360, m[2] + m[0] + 8, m[3] + 40 };
-                System.Drawing.Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-                if (r[2] + r[0] > wa.Right) r[2] = Math.Max(wa.Left, m[2] - r[0] - 8);
+            System.Drawing.Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+            float k = Win.Scale();
+            int gap = (int)(10 * k), margin = (int)(24 * k);
+            int mw = (int)(520 * k), sw = (int)(380 * k);
+            int total = mw + gap + sw;
+            if (total > wa.Width - margin * 2)
+            {   // 화면이 좁으면 비율대로 줄임
+                float f = (wa.Width - margin * 2) / (float)total;
+                mw = (int)(mw * f); sw = (int)(sw * f); gap = (int)(gap * f); total = mw + gap + sw;
             }
-            return Launch("/side", r);
+            int h = Math.Min((int)(820 * k), wa.Height - margin * 2);
+            int x0 = Math.Max(wa.Left + margin, wa.Right - margin - total);
+            int y0 = wa.Top + Math.Max(margin, (wa.Height - h) / 2);
+            int memoH = Math.Min((int)(360 * k), (h - gap) / 2);
+            int vocabH = h - memoH - gap;
+            return new[] {
+                new[] { mw, h, x0, y0 },
+                new[] { sw, memoH, x0 + mw + gap, y0 },
+                new[] { sw, vocabH, x0 + mw + gap, y0 + memoH + gap } };
         }
 
-        public static bool LaunchVocab()
+        static int[] Dip(int[] r) { float k = Win.Scale(); return new[] { (int)(r[0] / k), (int)(r[1] / k), (int)(r[2] / k), (int)(r[3] / k) }; }
+
+        public static bool LaunchBrowser() { return Launch("/", Dip(Tile()[0])); }
+        public static bool LaunchSide() { bool ok = Launch("/side", Dip(Tile()[1])); ArrangeSoon(8); return ok; }
+        public static bool LaunchVocab() { bool ok = Launch("/vocab", Dip(Tile()[2])); ArrangeSoon(8); return ok; }
+
+        // Edge가 예전 창 위치를 기억해 겹쳐 열 수 있으므로, 창이 뜨면 직접 제자리로 옮김
+        public static void ArrangeSoon(int seconds)
         {
-            int[] r = ReadWin("vocab.txt");
-            if (r == null)
+            new Thread(delegate ()
             {
-                int[] m = ReadWin("window.txt") ?? DefaultWin(false);
-                int[] memo = ReadWin("memo.txt") ?? new[] { 380, 360, m[2] + m[0] + 8, m[3] + 40 };
-                r = new[] { 380, 400, memo[2], memo[3] + memo[1] + 10 };
-                System.Drawing.Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-                if (r[3] + r[1] > wa.Bottom) r[3] = Math.Max(wa.Top, wa.Bottom - r[1]);
-                if (r[2] + r[0] > wa.Right) r[2] = Math.Max(wa.Left, wa.Right - r[0]);
-            }
-            return Launch("/vocab", r);
+                bool[] done = new bool[3];
+                DateTime end = DateTime.Now.AddSeconds(seconds);
+                try
+                {
+                    while (DateTime.Now < end && !(done[0] && done[1] && done[2]))
+                    {
+                        Thread.Sleep(500);
+                        int[][] t = Tile();
+                        for (int i = 0; i < 3; i++) if (!done[i]) done[i] = Win.Place(i, t[i]);
+                    }
+                    Thread.Sleep(1500);   // 창이 뜬 직후 Edge가 위치를 한 번 더 바꾸는 경우 대비
+                    int[][] t2 = Tile();
+                    for (int i = 0; i < 3; i++) Win.Place(i, t2[i]);
+                }
+                catch { }
+            }) { IsBackground = true }.Start();
+        }
+
+        public static void ArrangeNow()
+        {
+            try { int[][] t = Tile(); for (int i = 0; i < 3; i++) Win.Place(i, t[i]); } catch { }
         }
 
         static bool Launch(string path, int[] r)
@@ -262,9 +298,9 @@ namespace Interp231
                 case "/index.html":
                     Send(ns, 200, "text/html; charset=utf-8", Res("index.html")); return;
                 case "/icon.png":
-                    Send(ns, 200, "image/png", Res("logo.png")); return;
+                    Send(ns, 200, "image/png", Res("note.png")); return;
                 case "/favicon.ico":
-                    Send(ns, 200, "image/png", Res("logo.png")); return;
+                    Send(ns, 200, "image/png", Res("note.png")); return;
                 case "/api/ping":
                     lock (pingLock) { lastPing = DateTime.Now; everPinged = true; }
                     Json(ns, "{\"ok\":true}"); return;
@@ -388,6 +424,9 @@ namespace Interp231
                         bool ok = Win.SetOpacity(pct, qs.ContainsKey("side"));
                         Json(ns, "{\"ok\":" + (ok ? "true" : "false") + "}"); return;
                     }
+                case "/api/arrange":
+                    ArrangeNow();
+                    Json(ns, "{\"ok\":true}"); return;
                 case "/api/topmost":
                     Win.SetTopMost(qs.TryGetValue("on", out v) && v == "1");
                     Json(ns, "{\"ok\":true}"); return;
@@ -509,8 +548,8 @@ namespace Interp231
                     StringBuilder sb = new StringBuilder(256);
                     GetWindowText(h, sb, 256);
                     string t = sb.ToString();
-                    bool isSide = t.StartsWith("231 통역 - ");
-                    bool isMain = t == "231 통역";
+                    bool isSide = t == "메모\u2060\u2060";
+                    bool isMain = t == "메모\u2060";
                     if ((side && isSide) || (!side && isMain))
                     {
                         int ex = GetWindowLong(h, -20);
@@ -532,6 +571,42 @@ namespace Interp231
             return found;
         }
 
+        [DllImport("user32.dll")] static extern int GetDpiForSystem();
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+        [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+
+        public static float Scale()
+        {
+            try { return Math.Max(1f, GetDpiForSystem() / 96f); }
+            catch { try { using (System.Drawing.Graphics g = System.Drawing.Graphics.FromHwnd(IntPtr.Zero)) return Math.Max(1f, g.DpiX / 96f); } catch { return 1f; } }
+        }
+
+        static readonly string[] Titles = { "메모\u2060", "메모\u2060\u2060", "메모\u2060\u2060\u2060" };
+
+        // which: 0 메인, 1 번역 메모, 2 단어 메모 / r = {w,h,x,y} 물리 픽셀
+        public static bool Place(int which, int[] r)
+        {
+            bool found = false;
+            try
+            {
+                EnumWindows(delegate (IntPtr h, IntPtr l)
+                {
+                    if (!IsWindowVisible(h)) return true;
+                    StringBuilder sb = new StringBuilder(256);
+                    GetWindowText(h, sb, 256);
+                    if (sb.ToString() == Titles[which])
+                    {
+                        if (IsZoomed(h)) ShowWindow(h, 9);   // 최대화 해제
+                        SetWindowPos(h, IntPtr.Zero, r[2], r[3], r[0], r[1], 0x0004 | 0x0010);   // NOZORDER | NOACTIVATE
+                        found = true;
+                    }
+                    return true;
+                }, IntPtr.Zero);
+            }
+            catch { }
+            return found;
+        }
+
         public static void SetTopMost(bool on)
         {
             try
@@ -541,7 +616,7 @@ namespace Interp231
                     if (!IsWindowVisible(h)) return true;
                     StringBuilder sb = new StringBuilder(256);
                     GetWindowText(h, sb, 256);
-                    if (sb.ToString().StartsWith("231 통역"))
+                    if (sb.ToString().StartsWith("메모\u2060"))
                         SetWindowPos(h, new IntPtr(on ? -1 : -2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
                     return true;
                 }, IntPtr.Zero);

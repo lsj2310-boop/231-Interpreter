@@ -2,7 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>231 통역</title>
+<title>메모⁠</title>
+<meta name="theme-color" content="#ffe873">
 <link rel="icon" href="/icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -168,12 +169,63 @@ svg{display:block}
 .menu hr{border:0;border-top:1px solid var(--light);margin:6px 0}
 .toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);max-width:90%;text-align:center;background:#323232;color:#fff;padding:8px 16px;border-radius:18px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:.95}
+
+/* ───── 포스트잇 메모 디자인 ───── */
+:root{--paper:#fff7b1;--paper2:#fff3a0;--strip:#ffe873;--ink:#2b2a1f;--ink2:#5c5636;--ink3:#9b9264;--line:rgba(150,125,30,.16);--pen:#1f3f8f}
+body{background:linear-gradient(180deg,var(--paper) 0%,var(--paper2) 100%)}
+.top{background:var(--strip);padding:6px 8px 6px 14px;box-shadow:0 1px 0 rgba(120,95,0,.12)}
+.top h1{font-size:15px;font-weight:700;color:var(--ink2);letter-spacing:0}
+.ib{width:30px;height:30px;color:var(--ink2)}
+.ib:hover{background:rgba(0,0,0,.07)}
+.ib.on{background:rgba(0,0,0,.13);color:var(--ink)}
+.lang{display:none}
+.tabs{background:none;margin:6px 14px 0;padding:0;gap:4px;border-bottom:1px dashed rgba(120,95,0,.25);border-radius:0}
+.tab{height:30px;border-radius:6px 6px 0 0;font-size:12.5px;color:var(--ink3);font-weight:700}
+.tab svg{width:14px;height:14px}
+.tab:hover{background:rgba(0,0,0,.05)}
+.tab.sel{background:rgba(255,255,255,.55);color:var(--ink);box-shadow:none}
+.banner{background:#fffde8;border-color:#e8d27a}
+.view{padding:10px 18px;font-family:"Ink Free","Segoe Print","Malgun Gothic","맑은 고딕",sans-serif;color:var(--ink);
+  background-image:repeating-linear-gradient(transparent 0,transparent 31px,var(--line) 31px,var(--line) 32px);background-attachment:local}
+.view::-webkit-scrollbar-thumb{background:rgba(120,95,0,.25);border:2px solid transparent;background-clip:padding-box}
+.old .ko,.old .en{color:var(--ink2)}
+.card{background:none;padding:2px 0 2px 0;border-radius:0}
+.card:before{display:none}
+.card .ko{color:var(--pen)}
+.card .ko.src-big{font-size:calc(var(--fs)*1.35);background:linear-gradient(transparent 62%,rgba(255,214,0,.55) 62%);display:inline;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.card.live .ko{color:var(--ink3)!important;background:none}
+.card .en{color:var(--ink2)}
+.row{border-bottom:1px dashed rgba(120,95,0,.22)}
+.row .en{color:var(--pen)}
+.row .t,.row.live .t{color:var(--ink3)}
+.bub,.bub.ko-side{background:rgba(255,255,255,.45);border-radius:10px}
+.bub .lb{color:var(--ink3)!important}
+.bub .tr{color:var(--pen)}
+.wd:hover{background:rgba(255,214,0,.6);color:var(--ink)}
+.empty{color:var(--ink3);font-family:"Malgun Gothic","맑은 고딕",sans-serif}
+.empty .circ{background:rgba(255,255,255,.5);color:#c9a400}
+.empty b{color:var(--ink2)}
+.bottom{border-top:1px dashed rgba(120,95,0,.25);padding-top:4px}
+.status{color:var(--ink3)}.status.live{color:var(--ink2)}
+.ctrl{height:76px}
+.mic{width:58px;height:58px;background:#3d3a2a;box-shadow:0 2px 4px rgba(80,60,0,.3)}
+.mic svg{width:26px;height:26px}
+.mic.on{background:#c0392b}
+.chip{border:1px dashed rgba(120,95,0,.35);background:rgba(255,255,255,.35);height:42px}
+.chip:hover{background:rgba(255,255,255,.6)}
+.chip.on{background:rgba(255,255,255,.7);border-color:rgba(120,95,0,.45)}
+.chip.on svg,.chip svg{color:var(--ink2)}.chip.on b,.chip b{color:var(--ink)}
+.chip small{color:var(--ink3)}
+.pbtn.en{background:#3d3a2a}.pbtn.ko{background:#6b5a1e}
+.pbtn.en:after{background:#3d3a2a}.pbtn.ko:after{background:#6b5a1e}
+.ytbtn{background:rgba(255,255,255,.45);color:var(--ink2)}
+.credit{color:rgba(120,95,0,.35);font-size:10px;padding:2px 0 6px}
+.menu,.dlg,.pop{background:#fffdf0}
 </style>
 </head>
 <body>
 <div class="top">
-  <img src="/icon.png" alt="">
-  <h1>231 통역</h1>
+  <h1 id="memoTitle">메모</h1>
   <button class="ib" id="fminus" title="글자 작게" style="font-size:12px">가</button>
   <button class="ib" id="fplus" title="글자 크게" style="font-size:17px">가</button>
   <button class="ib" id="vocabBtn" title="단어·숙어 창 열기/닫기"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg></button>
@@ -188,7 +240,7 @@ svg{display:block}
   <div class="status" id="status"><i class="dot"></i><span id="stxt"></span><span class="meter" id="meter"><i></i><i></i><i></i><i></i><i></i><b id="mtxt"></b></span></div>
   <div class="srcsw" id="srcsw"></div>
   <div class="ctrl" id="ctrl"></div>
-  <div class="credit" id="credit">231 통역 v1.5.2 · Made by Lee Sang Il</div>
+  <div class="credit" id="credit" title="231 통역 · Made by Lee Sang Il">231 · Made by Lee Sang Il</div>
 </div>
 <div class="menu" id="menu"></div>
 <div class="toast" id="toast"></div>
@@ -274,7 +326,8 @@ async function translate(text, en, ai, ctx){
 async function loadCfg(){ try { CFG = await api('/api/config'); } catch(e){} drawCredit(); }
 function drawCredit(){
   const e = CFG.engine || 'google';
-  $('credit').textContent = `231 통역 v1.5.2 · 번역: ${ENG_LABEL[e]}${lastMs && lastEngine==e ? ' ('+(lastMs/1000).toFixed(1)+'초)' : ''} · Made by Lee Sang Il`;
+  $('credit').textContent = `231 · Made by Lee Sang Il`;
+  $('credit').title = `231 통역 v1.6.1 · 번역: ${ENG_LABEL[e]}${lastMs && lastEngine==e ? ' ('+(lastMs/1000).toFixed(1)+'초)' : ''}`;
   sync();
 }
 
@@ -298,9 +351,9 @@ function render(forceBottom){
   let h = '';
   if (!list.length && !hasI){
     const e = [
-      ['headphones','듣기 통역','마이크를 누르고 영어를 들려주세요.\n번역된 한국어를 크게 보여주고,\n이어폰을 끼고 있으면 한국어 음성으로 들려줍니다.'],
-      ['chat','대화 통역','말할 사람의 언어 버튼을 누르고 말하세요.\n번역된 말을 화면에 보여주고 소리로 들려줍니다.'],
-      ['text','텍스트만','마이크를 누르면 영어 원문과\n한국어 번역을 함께 기록합니다. (소리 없음)']][S.mode];
+      ['headphones','듣기 메모','마이크를 누르면 받아쓰기를 시작합니다.'],
+      ['chat','대화 메모','말할 사람의 언어 버튼을 누르세요.'],
+      ['text','텍스트 메모','마이크를 누르면 기록을 시작합니다.']][S.mode];
     if (S.src=='pc' && S.mode!=1) e[2] = '유튜브·화상회의 등 PC에서 나는 영어를 통역합니다.\n① 아래 화면 버튼을 누르세요.\n② 공유 창에서 "전체 화면"을 고르고\n   "시스템 오디오도 공유"를 켠 뒤 "공유"를 누르세요.';
     v.innerHTML = `<div class="empty"><div class="circ">${IC[e[0]]}</div><b>${e[1]}</b><p>${e[2]}</p></div>`;
     sync();
@@ -341,17 +394,17 @@ function drawCtrl(){
   let st;
   const pc = S.src=='pc' && S.mode!=1;
   if (on && pc && pcAi) st = 'PC 소리 — Gemini가 받아쓰고 번역합니다';
-  else if (S.mode==0) st = on ? (pc ? 'PC 소리 듣는 중 — 영어를 한국어로 통역합니다' : '듣는 중 — 영어를 한국어로 통역합니다')
-                         : (pc ? '버튼을 누르고 공유 창에서 "시스템 오디오 공유"를 켜 주세요' : '마이크를 누르면 영어를 듣고 한국어로 통역합니다');
-  else if (S.mode==2) st = on ? (pc ? 'PC 소리 기록 중 — 영어 원문과 번역을 표시합니다' : '기록 중 — 영어 원문과 한국어 번역을 표시합니다')
-                              : (pc ? '버튼을 누르고 공유 창에서 "시스템 오디오 공유"를 켜 주세요' : '마이크를 누르면 원문과 번역을 기록합니다');
-  else st = !on ? '말할 사람의 언어 버튼을 누르세요' : listenLang=='en-US' ? 'English 듣는 중 — 한국어로 통역해서 들려줍니다' : '한국어 듣는 중 — 영어로 통역해서 들려줍니다';
+  else if (S.mode==0) st = on ? (pc ? 'PC 소리 듣는 중 — 영어를 한국어로 통역합니다' : '받아쓰는 중')
+                         : (pc ? '버튼을 누르고 공유 창에서 "시스템 오디오 공유"를 켜 주세요' : '마이크를 누르면 받아쓰기를 시작합니다');
+  else if (S.mode==2) st = on ? (pc ? 'PC 소리 기록 중 — 영어 원문과 번역을 표시합니다' : '기록 중')
+                              : (pc ? '버튼을 누르고 공유 창에서 "시스템 오디오 공유"를 켜 주세요' : '마이크를 누르면 기록을 시작합니다');
+  else st = !on ? '말할 사람의 언어 버튼을 누르세요' : listenLang=='en-US' ? 'English 받아쓰는 중' : '한국어 받아쓰는 중';
   $('stxt').textContent = st;
   $('status').classList.toggle('live', on);
   const sw = $('srcsw');
   if (S.mode==1) sw.innerHTML = '';
   else {
-    sw.innerHTML = `<button class="ytbtn" id="ytbtn">${IC.monitor}유튜브·영상 통역은 여기 ›</button>`;
+    sw.innerHTML = `<button class="ytbtn" id="ytbtn">${IC.monitor}영상 자막 보기 ›</button>`;
     $('ytbtn').onclick = openYt;
   }
   const c = $('ctrl');
@@ -760,6 +813,7 @@ function drawMenu(){
   h += `<hr><div class="h">창 투명도 <span id="opv" style="float:right;color:var(--blueDark)">${S.opacity}%</span></div>`;
   h += `<div class="oprow"><span>흐리게</span><input type="range" id="oprange" min="20" max="100" step="5" value="${S.opacity}"><span>선명</span></div>`;
   h += `<hr><button data-a="top">${ck(S.top)}항상 위에 표시</button>`;
+  h += `<button data-a="arrange"><span class="ck"></span>창 정렬하기 (처음 배치로)</button>`;
   h += `<button data-a="mic"><span class="ck"></span>마이크 권한 확인</button>`;
   h += `<button data-a="snd"><span class="ck"></span>Windows 소리 설정 열기 (출력 장치)</button>`;
   h += `<button data-a="about"><span class="ck"></span>231 통역 정보</button>`;
@@ -771,6 +825,7 @@ function drawMenu(){
     else if (b.dataset.a=='side') api('/api/openside');
     else if (b.dataset.a=='showko'){ S.showKo = !S.showKo; render(); }
     else if (b.dataset.a=='yt') openYt();
+    else if (b.dataset.a=='arrange'){ api('/api/arrange'); toast('창을 처음 배치로 정렬했습니다'); }
     else if (b.dataset.a=='vocab') toggleVocab();
     else if (b.dataset.a=='vdedupe'){ S.vocabDedupe = (S.vocabDedupe === false); if (S.vocabDedupe === false) vocabSeen.clear(); }
     else if (b.dataset.a=='vai'){ S.vocabAi = (S.vocabAi === false); if (S.vocabAi && !CFG.aiReady) toast('번역 AI(Gemini·Claude·ChatGPT)를 고르면 AI로 뽑습니다', 3000); }
@@ -779,7 +834,7 @@ function drawMenu(){
     else if (b.dataset.a=='top') setTop(!S.top);
     else if (b.dataset.a=='mic') askMic();
     else if (b.dataset.a=='snd') openSet('ms-settings:sound')();
-    else if (b.dataset.a=='about') alert('231 통역 v1.5.2\nMade by Lee Sang Il\n\n영어 → 한국어 실시간 통역\n· 듣기: 영어를 듣고 한국어로 보여주고 이어폰으로 들려줌\n· 대화: 영어 ↔ 한국어 양방향 통역\n· 텍스트만: 원문과 번역을 함께 기록\n· 유튜브·영상: Chrome 실시간 번역 안내\n\n음성 인식·음성: Microsoft Edge 내장 기능\n번역: Google 번역 / Gemini / Claude / ChatGPT (선택)');
+    else if (b.dataset.a=='about') alert('231 통역 v1.6.1\nMade by Lee Sang Il\n\n영어 → 한국어 실시간 통역\n· 듣기: 영어를 듣고 한국어로 보여주고 이어폰으로 들려줌\n· 대화: 영어 ↔ 한국어 양방향 통역\n· 텍스트만: 원문과 번역을 함께 기록\n· 유튜브·영상: Chrome 실시간 번역 안내\n\n음성 인식·음성: Microsoft Edge 내장 기능\n번역: Google 번역 / Gemini / Claude / ChatGPT (선택)');
     saveS(); m.classList.remove('show'); drawCtrl();
   });
 }
@@ -1055,6 +1110,7 @@ async function showWordPop(el){
   }
 }
 
+(function(){ const d = new Date(); $('memoTitle').textContent = `${d.getMonth()+1}월 ${d.getDate()}일 메모`; })();
 // ───── 시작 ─────
 applyFs(); drawTabs(); render(true); drawCtrl(); pollDevice(); loadCfg();
 if (S.top) setTop(true);

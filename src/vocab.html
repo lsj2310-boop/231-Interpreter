@@ -2,11 +2,11 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>231 통역 - 단어·숙어</title>
+<title>메모⁠⁠⁠</title>
 <link rel="icon" href="/icon.png">
-<meta name="theme-color" content="#d7f0de">
+<meta name="theme-color" content="#c9eea8">
 <style>
-:root{--bg:#f6fbf7;--strip:#d7f0de;--ink:#1f2a22;--ink2:#4d5a51;--ink3:#8a978e;--green:#1e8e3e;--greenDark:#137333;--blue:#1a73e8;--fs:15px}
+:root{--bg:#e4f8cf;--strip:#c9eea8;--ink:#1f2a22;--ink2:#4d5a51;--ink3:#8a978e;--green:#1e8e3e;--greenDark:#137333;--blue:#1a73e8;--fs:15px}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{font-family:"Malgun Gothic","맑은 고딕","Segoe UI","Noto Sans CJK KR",sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
@@ -21,17 +21,17 @@ svg{display:block}
 .view{flex:1;overflow-y:auto;padding:10px 12px 6px;user-select:text}
 .view::-webkit-scrollbar{width:8px}.view::-webkit-scrollbar-thumb{background:rgba(0,80,20,.2);border-radius:4px}
 .empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--ink3);font-size:13px;line-height:1.65;white-space:pre-line}
-.sent{background:#fff;border-radius:10px;padding:8px 10px 6px;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,60,20,.08)}
+.sent{background:none;border-bottom:1px dashed rgba(60,110,20,.3);padding:6px 2px 6px;margin-bottom:4px}
 .sent.new{animation:hl 1.6s ease-out}
-@keyframes hl{0%{box-shadow:0 0 0 2px #81c995}100%{box-shadow:0 1px 2px rgba(0,60,20,.08)}}
+@keyframes hl{0%{background:rgba(255,255,255,.7)}100%{background:transparent}}
 .src{font-size:11.5px;color:var(--ink3);margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .src b{font-weight:700;color:var(--ink3);margin-right:5px}
-.w{display:flex;align-items:baseline;gap:6px;font-size:var(--fs);line-height:1.55;padding:2px 0;border-top:1px dashed #e3ece5}
+.w{display:flex;align-items:baseline;gap:6px;font-size:var(--fs);line-height:1.55;padding:2px 0}
 .w:first-of-type{border-top:0}
-.w .en{font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap}
+.w .en{font-family:"Ink Free","Segoe Print","Malgun Gothic",sans-serif;font-size:calc(var(--fs)*1.08);font-weight:700;color:#1f3f8f;cursor:pointer;white-space:nowrap}
 .w .en:hover{color:var(--blue);text-decoration:underline}
-.w .pos{font-size:10.5px;font-weight:700;color:#1558b0;background:#e8f0fe;border-radius:6px;padding:0 5px;flex:none}
-.w .pos.id{color:var(--greenDark);background:#ddf3e3}
+.w .pos{font-size:10.5px;font-weight:700;color:#3d5a1e;background:rgba(255,255,255,.6);border-radius:6px;padding:0 5px;flex:none}
+.w .pos.id{color:#7a4b00;background:rgba(255,230,120,.8)}
 .w .ko{color:var(--ink2);flex:1;min-width:0}
 .foot{height:22px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:10.5px;color:var(--ink3)}
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#1f2a22;color:#fff;padding:6px 14px;border-radius:14px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -41,14 +41,14 @@ svg{display:block}
 <body>
 <div class="top">
   <svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
-  <span class="tt" id="tt">단어·숙어</span>
+  <span class="tt" id="tt">단어 메모</span>
   <button class="ib" id="fminus" title="글자 작게" style="font-size:11px">가</button>
   <button class="ib" id="fplus" title="글자 크게" style="font-size:15px">가</button>
   <button class="ib" id="cpy" title="단어장 복사"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg></button>
   <button class="ib" id="clr" title="모두 지우기"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
 </div>
 <div class="view" id="view"></div>
-<div class="foot"><span id="st">단어 이름을 누르면 발음을 들려줍니다</span><span>231 통역 · Lee Sang Il</span></div>
+<div class="foot"><span id="st">단어 이름을 누르면 발음을 들려줍니다</span><span></span></div>
 <div class="toast" id="toast"></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -86,7 +86,7 @@ function render(newOne){
 function count(){
   const n = list.reduce((a, e) => a + (e.words||[]).length + (e.idioms||[]).length, 0);
   const via = list.length ? list[list.length-1].via : '';
-  $('tt').textContent = `단어·숙어 · ${n}개` + (via ? ` · ${via}` : '');
+  $('tt').textContent = `단어 메모 · ${n}개`;
 }
 const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('231interp') : null;
 if (bc){
